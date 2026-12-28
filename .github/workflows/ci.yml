@@ -16,4 +16,5 @@ jobs:
       - run: python -m pip install ".[test]"
       - run: python -m pytest -q
       - run: traceweave demo --out out
+      - run: traceweave dds --demo --out out/dds
       - run: g++ -std=c++17 -pthread -Wall -Wextra -Werror examples/emit.cpp -o emit && ./emit > example.csv && traceweave analyze example.csv --out out/cpp --assume-synced

@@ -8,7 +8,21 @@ In this synthetic three-device run, message 19 to `uav-03` took 42.3 ms. Transit
 
 ![Offline timing report with message 19 expanded](docs/demo.png)
 
-## Reproduce the incident
+## New in 0.2 · Diagnose DDS snapshot health
+
+Have a visualizer log instead of four-stage message events? Inspect state age, stale observations, observer gaps and topic counters directly. This reader supports the [multi-UAV project's](https://github.com/FenggeJia-SEU/multi-uav-dds-avoidance) ZRDDS feed and dashboard recordings. It was checked against 566 captured simulation frames.
+
+```sh
+python -m pip install .
+traceweave dds --demo
+traceweave dds --input feed.log --out out/feed --stale-ms 250 --fail-on stale
+```
+
+The demo creates `out/dds/report.html`. The last command uses your own capture. [Schema, evidence rules and validation results](docs/dds.md) · [Download the synthetic report](https://github.com/FenggeJia-SEU/TraceWeave/releases/download/v0.2.0/TraceWeave-dds.html)
+
+![Held states, a future timestamp and a polling gap in the synthetic demo](docs/dds.png)
+
+## Reproduce the message timing incident
 
 ```sh
 python -m pip install .

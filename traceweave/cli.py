@@ -13,6 +13,8 @@ from .core import (
     estimate_offsets,
     read_events,
 )
+from .dds import FLAGS, analyze_feed, fixture
+from .dds_report import render_dds
 from .report import render
 
 
@@ -57,6 +59,16 @@ def main(argv=None):
         description="Join application event logs into per-message timelines.",
     )
     sub = ap.add_subparsers(dest="cmd", required=True)
+    dds = sub.add_parser(
+        "dds", help="inspect sampled ZRDDS feed logs or dashboard recordings"
+    )
+    origin = dds.add_mutually_exclusive_group(required=True)
+    origin.add_argument("--input", type=Path)
+    origin.add_argument("--demo", action="store_true")
+    dds.add_argument("--out", type=Path, default=Path("out/dds"))
+    dds.add_argument("--stale-ms", type=int, default=250)
+    dds.add_argument("--gap-ms", type=int, default=300)
+    dds.add_argument("--fail-on", choices=FLAGS, action="append", default=[])
     demo = sub.add_parser("demo", help="reproduce a synthetic three-device scenario")
     scan = sub.add_parser("analyze", help="analyze one or more CSV files")
     scan.add_argument("files", nargs="+", type=Path)
@@ -82,6 +94,31 @@ def main(argv=None):
             "--limit", type=int, default=250, help="max traces embedded in HTML"
         )
     args = ap.parse_args(argv)
+    if args.cmd == "dds":
+        try:
+            args.out.mkdir(exist_ok=True, parents=True)
+            path = args.input
+            if args.demo:
+                path = args.out / "sample.log"
+                fixture(path)
+            if path.resolve() in [
+                (args.out / n).resolve() for n in ("report.json", "report.html")
+            ]:
+                raise ValueError(
+                    "choose a different output directory to protect the input"
+                )
+            result = analyze_feed(path, stale_ms=args.stale_ms, gap_ms=args.gap_ms)
+            (args.out / "report.html").write_text(render_dds(result), encoding="utf8")
+            (args.out / "report.json").write_text(
+                json.dumps(result, allow_nan=False), encoding="utf8"
+            )
+            print(
+                f"{result['frames']} frames / {len(result['vehicles'])} vehicles / {result['flags']}"
+            )
+            return int(any(f in result["flags"] for f in args.fail_on))
+        except (ValueError, OSError) as exc:
+            print(f"traceweave: {exc}", file=sys.stderr)
+            return 2
     allowed = {
         "missing",
         "duplicate",

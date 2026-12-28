@@ -4,6 +4,16 @@
 
 一条指令响应慢，究竟是到达晚，还是到达后迟迟没有开始处理？TraceWeave 按消息编号关联多个应用日志，分解传输、排队和处理耗时。可在浏览器离线展开每条消息，查看对应的 CSV 行号。
 
+## 0.2 新增 DDS 快照诊断
+
+支持直接分析多无人机项目的 `feed.log` 和 `dds-dashboard-recording/1` 格式的 JSON 录制文件。执行 `traceweave dds --demo` 生成合成案例，打开 `out/dds/report.html`，悬停可查看对应行号。使用自己的日志时执行以下命令。
+
+```sh
+traceweave dds --input feed.log --stale-ms 250 --gap-ms 300 --fail-on stale --out out/feed
+```
+
+状态年龄等于快照观测时间减去源状态时间，包含采样等待和可能的时钟误差。三份 ZRDDS 仿真记录共 566 帧，按设备和场次计算，P95 在 108 至 109 毫秒之间。原始记录未公开。[适配说明与验证数据](docs/dds.md) · [示例截图](docs/dds.png)
+
 ## 复现三设备实验
 
 在 Python 3.10 或更高版本的环境中执行以下命令，运行时只依赖标准库。
